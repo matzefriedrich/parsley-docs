@@ -1,0 +1,3 @@
+[submodule "submodules/parsley"]
+	path = submodules/parsley
+	url = https://github.com/matzefriedrich/parsley.git
