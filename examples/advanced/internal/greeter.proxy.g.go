@@ -6,8 +6,6 @@
 package internal
 
 import (
-	"fmt"
-
 	"github.com/matzefriedrich/parsley/pkg/features"
 )
 
