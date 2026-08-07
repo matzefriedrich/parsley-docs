@@ -22,6 +22,7 @@
 
 ## Resolving Services
 
+- [Service Disposal & Cleanup in Parsley](https://matzefriedrich.github.io/parsley-docs/resolving/service-disposal.md): Learn how to manage resource cleanup and lifecycle disposal for singleton and scoped services using the Disposable interface in Parsley.
 - [Lifetime Scopes in Parsley](https://matzefriedrich.github.io/parsley-docs/resolving/lifetime-scopes.md): Manage service instance lifetimes in Parsley using transient, scoped, and singleton lifetime settings.
 - [Passing Specific Instances to the Resolver](https://matzefriedrich.github.io/parsley-docs/resolving/resolve-with.md): Use ResolveWithOptions in Parsley to dynamically pass specific instances to the resolver and override registered dependencies.
 - [Live Services: Activating Unregistered Dependencies](https://matzefriedrich.github.io/parsley-docs/resolving/resolve-live-services.md): Create instances of unregistered dependencies dynamically in Parsley while leveraging existing registered services.

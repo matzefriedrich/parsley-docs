@@ -120,3 +120,7 @@ Hi, John
 ```
 
 Understanding and utilizing lifetime scopes in Parsley allows you to manage service instances effectively. Adjust the lifetime settings based on your application's requirements to optimize performance and resource usage.
+
+## Cleaning Up Service Instances
+
+Singleton and scoped service instances that implement the `Disposable` interface can be cleaned up automatically when the resolver shuts down or when a scope is disposed. See [Service Disposal & Cleanup](service-disposal.md) for details.
