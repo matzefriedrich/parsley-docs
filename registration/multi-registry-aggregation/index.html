@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/parsley-docs">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.839405328184">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851213297866">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -38,12 +38,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../resources/css/retype.css?v=4.6.0.839405328184" rel="stylesheet">
+    <link href="../../resources/css/retype.css?v=4.6.0.851213297866" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.839405328184" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.851213297866" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.839405328184" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../resources/js/prism.js?v=4.6.0.839405328184" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.851213297866" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../resources/js/prism.js?v=4.6.0.851213297866" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -60,7 +60,7 @@
                 <div class="flex items-center px-2 md:px-6">
                     <a id="retype-branding-logo" href="https://matzefriedrich.github.io/parsley-docs/" class="flex items-center leading-snug text-2xl">
                         <span class="dark:text-white font-bold line-clamp-1 md:line-clamp-2">Parsley</span>
-                    </a><span id="retype-branding-label" class="inline-flex mt-1 px-2 py-1 ml-4 text-xs font-medium leading-none items-center rounded-md bg-branding-label-bg text-branding-label-text ring-1 ring-branding-label-border ring-inset md:inline-block">v1.7.0</span>
+                    </a><span id="retype-branding-label" class="inline-flex mt-1 px-2 py-1 ml-4 text-xs font-medium leading-none items-center rounded-md bg-branding-label-bg text-branding-label-text ring-1 ring-branding-label-border ring-inset md:inline-block">v1.9.1</span>
                 </div>
     
                 <span class="hidden h-8 border-r md:inline-block border-base-border"></span>
@@ -212,37 +212,43 @@
 <div id="combining-registries-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-go"><code v-pre class="language-go">func NewMultiRegistryAccessor(registries ...types.ServiceRegistryAccessor) types.ServiceRegistryAccessor</code></pre>
 </doc-codeblock></div>
-<p>When resolving a service through a multi-registry accessor, Parsley searches the registries in the order they were provided. The first registry that contains a registration for the requested service type is used for resolution.</p>
+<p>When looking up a service through a multi-registry accessor, Parsley searches the registries in the order they were provided. The first registry that contains a registration for the requested service type wins.</p>
+<blockquote>
+<p><strong>Note:</strong> A multi-registry accessor only provides read access to registrations. <code translate="no" v-pre>resolving.NewResolver</code> requires a <code translate="no" v-pre>types.ServiceRegistry</code>, so you cannot create a resolver from the accessor.</p>
+</blockquote>
 <h2 id="example">Example</h2>
 <p>The following example shows how to combine two separate registries:</p>
 <div id="example-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-go"><code v-pre class="language-go">package main
 
 import (
+    &quot;fmt&quot;
+
     &quot;github.com/matzefriedrich/parsley/pkg/registration&quot;
-    &quot;github.com/matzefriedrich/parsley/pkg/resolving&quot;
     &quot;github.com/matzefriedrich/parsley/pkg/types&quot;
 )
 
+type Cache struct{}
+
+type Database struct{}
+
 func main() {
     registry1 := registration.NewServiceRegistry()
-    _ = registration.RegisterInstance(registry1, &quot;Service from Registry 1&quot;)
+    _ = registration.RegisterInstance(registry1, &amp;Cache{})
 
-    registry2 := registration.NewServiceRegistry()
-    _ = registration.RegisterInstance(registry2, 42)
+    registry2 := registry1.CreateLinkedRegistry()
+    _ = registration.RegisterInstance(registry2, &amp;Database{})
 
     // Aggregate registries
-    multiRegistry := registration.NewMultiRegistryAccessor(registry1, registry2)
+    accessor := registration.NewMultiRegistryAccessor(registry1, registry2)
 
-    // Use the multi-registry accessor with a resolver
-    resolver := resolving.NewResolver(multiRegistry)
-    
-    // Resolve services from both registries
-    // ...
+    // Look up a registration across both registries
+    _, found := accessor.TryGetSingleServiceRegistration(types.MakeServiceType[*Database]())
+    fmt.Println(found)
 }</code></pre>
 </doc-codeblock></div>
 <h2 id="use-cases">Use Cases</h2>
-<p>Multi-registry aggregation is useful in modular applications where different components maintain their own service registries, but a central resolver needs to access all of them. It also facilitates scenarios where you want to override certain service registrations by placing a specialized registry before a general one in the aggregation list.</p>
+<p>Multi-registry aggregation is useful in modular applications where different components maintain their own service registries. It also facilitates scenarios where you want to override certain service registrations by placing a specialized registry before a general one in the aggregation list.</p>
 <div id="retype-backlinks">
     <h2>See also</h2>
 <div class="card-compact-group">

@@ -10,7 +10,7 @@ In the quick start example, we define a `DataService` interface and provide two 
 
 ### Add the Parsley Reference
 
-Use the following command to add a reference to the latest version of the Parsley library to your project:
+Parsley requires Go 1.27 or later. Use the following command to add a reference to the latest version of the Parsley library to your project:
 
 ```bash
 go get github.com/matzefriedrich/parsley

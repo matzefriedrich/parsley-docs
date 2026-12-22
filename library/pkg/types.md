@@ -8,14 +8,21 @@ import "github.com/matzefriedrich/parsley/pkg/types"
 
 - [Constants](<#constants>)
 - [Variables](<#variables>)
+- [func ApplyLifecycleOptions\(options ...LifecycleOption\) \(string, error\)](<#ApplyLifecycleOptions>)
+- [func IsProvidedInstance\(options ...LifecycleOption\) bool](<#IsProvidedInstance>)
 - [func NewDependencyError\(msg string\) error](<#NewDependencyError>)
 - [func NewReflectionError\(msg string, initializers ...ParsleyErrorFunc\) error](<#NewReflectionError>)
 - [func NewRegistryError\(msg string, initializers ...ParsleyErrorFunc\) error](<#NewRegistryError>)
 - [func NewResolverError\(msg string, initializers ...ParsleyErrorFunc\) error](<#NewResolverError>)
+- [func NewResolverErrorForType\[T any\]\(msg string\) error](<#NewResolverErrorForType>)
 - [type DependencyError](<#DependencyError>)
 - [type DependencyInfo](<#DependencyInfo>)
+- [type Disposable](<#Disposable>)
 - [type FunctionInfo](<#FunctionInfo>)
 - [type FunctionParameterInfo](<#FunctionParameterInfo>)
+- [type LifecycleOption](<#LifecycleOption>)
+  - [func AsProvidedInstance\(\) LifecycleOption](<#AsProvidedInstance>)
+  - [func InLifecycleGroup\(name string\) LifecycleOption](<#InLifecycleGroup>)
 - [type LifetimeScope](<#LifetimeScope>)
 - [type ModuleFunc](<#ModuleFunc>)
 - [type NamedService](<#NamedService>)
@@ -28,17 +35,22 @@ import "github.com/matzefriedrich/parsley/pkg/types"
   - [func \(f ParsleyError\) Is\(err error\) bool](<#ParsleyError.Is>)
   - [func \(f ParsleyError\) Unwrap\(\) error](<#ParsleyError.Unwrap>)
 - [type ParsleyErrorFunc](<#ParsleyErrorFunc>)
-  - [func ForServiceType\(serviceType string\) ParsleyErrorFunc](<#ForServiceType>)
+  - [func ForServiceType\[T any\]\(\) ParsleyErrorFunc](<#ForServiceType>)
+  - [func ForServiceTypeByName\(serviceType string\) ParsleyErrorFunc](<#ForServiceTypeByName>)
   - [func WithAggregatedCause\(errs ...error\) ParsleyErrorFunc](<#WithAggregatedCause>)
   - [func WithCause\(err error\) ParsleyErrorFunc](<#WithCause>)
 - [type ParsleyErrorWithServiceTypeName](<#ParsleyErrorWithServiceTypeName>)
 - [type ReflectionError](<#ReflectionError>)
 - [type RegistryError](<#RegistryError>)
+  - [func \(r \*RegistryError\) Error\(\) string](<#RegistryError.Error>)
+  - [func \(r \*RegistryError\) Format\(s fmt.State, verb rune\)](<#RegistryError.Format>)
   - [func \(r \*RegistryError\) MatchesServiceType\(name string\) bool](<#RegistryError.MatchesServiceType>)
-  - [func \(r \*RegistryError\) ServiceTypeName\(name string\)](<#RegistryError.ServiceTypeName>)
+  - [func \(r \*RegistryError\) ServiceTypeName\(\) string](<#RegistryError.ServiceTypeName>)
 - [type Resolver](<#Resolver>)
 - [type ResolverError](<#ResolverError>)
-  - [func \(r \*ResolverError\) ServiceTypeName\(name string\)](<#ResolverError.ServiceTypeName>)
+  - [func \(r \*ResolverError\) Error\(\) string](<#ResolverError.Error>)
+  - [func \(r \*ResolverError\) Format\(s fmt.State, verb rune\)](<#ResolverError.Format>)
+  - [func \(r \*ResolverError\) ServiceTypeName\(\) string](<#ResolverError.ServiceTypeName>)
 - [type ResolverOptionsFunc](<#ResolverOptionsFunc>)
 - [type ServiceKey](<#ServiceKey>)
   - [func NewServiceKey\(value string\) ServiceKey](<#NewServiceKey>)
@@ -63,6 +75,8 @@ const (
     ErrorTypeAlreadyRegistered               = "type already registered"
     ErrorServiceAlreadyLinkedWithAnotherList = "service already linked with another list"
     ErrorFailedToRegisterType                = "failed to register type"
+    ErrorEmptyLifecycleGroupName             = "lifecycle group name must not be empty"
+    ErrorMultipleLifecycleGroups             = "service registered in multiple lifecycle groups"
 )
 ```
 
@@ -82,6 +96,12 @@ const (
     ErrorCannotRegisterTypeWithResolverOptions  = "cannot register type with resolver options"
     ErrorCannotCreateInstanceOfUnregisteredType = "failed to create instance of unregistered type"
 )
+```
+
+<a name="DefaultLifecycleGroup"></a>DefaultLifecycleGroup is the implicit lifecycle group assigned to services registered without an explicit group.
+
+```go
+const DefaultLifecycleGroup = "default"
 ```
 
 <a name="ErrorInstanceAlreadySet"></a>
@@ -110,6 +130,12 @@ var (
 
     // ErrFailedToRegisterType indicates that the attempt to register a type has failed.
     ErrFailedToRegisterType = errors.New(ErrorFailedToRegisterType)
+
+    // ErrEmptyLifecycleGroupName indicates that a lifecycle group name must not be empty.
+    ErrEmptyLifecycleGroupName = errors.New(ErrorEmptyLifecycleGroupName)
+
+    // ErrMultipleLifecycleGroups indicates that a service was assigned to multiple lifecycle groups.
+    ErrMultipleLifecycleGroups = errors.New(ErrorMultipleLifecycleGroups)
 )
 ```
 
@@ -156,8 +182,26 @@ var (
 )
 ```
 
+<a name="ApplyLifecycleOptions"></a>
+## func [ApplyLifecycleOptions](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/options.go#L29>)
+
+```go
+func ApplyLifecycleOptions(options ...LifecycleOption) (string, error)
+```
+
+ApplyLifecycleOptions applies the given options and returns the deduced lifecycle group. It returns a RegistryError when an empty group name was used or when multiple distinct groups were assigned. This function supports internal infrastructure.
+
+<a name="IsProvidedInstance"></a>
+## func [IsProvidedInstance](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/options.go#L58>)
+
+```go
+func IsProvidedInstance(options ...LifecycleOption) bool
+```
+
+IsProvidedInstance reports whether the options contain AsProvidedInstance. This function supports internal infrastructure.
+
 <a name="NewDependencyError"></a>
-## func [NewDependencyError](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/dependency_error.go#L21>)
+## func [NewDependencyError](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/dependency_error.go#L21>)
 
 ```go
 func NewDependencyError(msg string) error
@@ -166,7 +210,7 @@ func NewDependencyError(msg string) error
 NewDependencyError creates a new DependencyError with the provided message.
 
 <a name="NewReflectionError"></a>
-## func [NewReflectionError](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/reflection_error.go#L9>)
+## func [NewReflectionError](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/reflection_error.go#L9>)
 
 ```go
 func NewReflectionError(msg string, initializers ...ParsleyErrorFunc) error
@@ -175,7 +219,7 @@ func NewReflectionError(msg string, initializers ...ParsleyErrorFunc) error
 NewReflectionError creates a new ReflectionError with a specified message and optional initializers.
 
 <a name="NewRegistryError"></a>
-## func [NewRegistryError](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/registry_error.go#L51>)
+## func [NewRegistryError](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/registry_error.go#L73>)
 
 ```go
 func NewRegistryError(msg string, initializers ...ParsleyErrorFunc) error
@@ -184,7 +228,7 @@ func NewRegistryError(msg string, initializers ...ParsleyErrorFunc) error
 NewRegistryError creates a new RegistryError with the given message and initializers to modify the error.
 
 <a name="NewResolverError"></a>
-## func [NewResolverError](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/resolver_error.go#L64>)
+## func [NewResolverError](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/resolver_error.go#L81>)
 
 ```go
 func NewResolverError(msg string, initializers ...ParsleyErrorFunc) error
@@ -192,8 +236,17 @@ func NewResolverError(msg string, initializers ...ParsleyErrorFunc) error
 
 NewResolverError creates a new ResolverError with the provided message and applies optional ParsleyErrorFunc initializers.
 
+<a name="NewResolverErrorForType"></a>
+## func [NewResolverErrorForType](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/resolver_error.go#L96>)
+
+```go
+func NewResolverErrorForType[T any](msg string) error
+```
+
+NewResolverErrorForType creates a new ResolverError with the specified message and service type information for type T.
+
 <a name="DependencyError"></a>
-## type [DependencyError](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/dependency_error.go#L16-L18>)
+## type [DependencyError](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/dependency_error.go#L16-L18>)
 
 DependencyError represents an error that occurs due to a missing or failed dependency. This error type encapsulates a ParsleyError.
 
@@ -204,7 +257,7 @@ type DependencyError struct {
 ```
 
 <a name="DependencyInfo"></a>
-## type [DependencyInfo](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L164-L194>)
+## type [DependencyInfo](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L189-L219>)
 
 DependencyInfo provides functionality to manage dependency information.
 
@@ -242,8 +295,19 @@ type DependencyInfo interface {
 }
 ```
 
+<a name="Disposable"></a>
+## type [Disposable](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L168-L170>)
+
+Disposable represents a service that requires explicit cleanup when it is no longer needed.
+
+```go
+type Disposable interface {
+    Dispose(ctx context.Context) error
+}
+```
+
 <a name="FunctionInfo"></a>
-## type [FunctionInfo](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L10-L18>)
+## type [FunctionInfo](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L10-L18>)
 
 FunctionInfo Stores information about a service activator function. This interface supports the internal infrastructure.
 
@@ -260,7 +324,7 @@ type FunctionInfo interface {
 ```
 
 <a name="FunctionParameterInfo"></a>
-## type [FunctionParameterInfo](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L20-L23>)
+## type [FunctionParameterInfo](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L20-L23>)
 
 ```go
 type FunctionParameterInfo interface {
@@ -269,8 +333,35 @@ type FunctionParameterInfo interface {
 }
 ```
 
+<a name="LifecycleOption"></a>
+## type [LifecycleOption](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/options.go#L15>)
+
+LifecycleOption configures a service registration with lifecycle settings.
+
+```go
+type LifecycleOption func(*registrationOptions)
+```
+
+<a name="AsProvidedInstance"></a>
+### func [AsProvidedInstance](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/options.go#L50>)
+
+```go
+func AsProvidedInstance() LifecycleOption
+```
+
+AsProvidedInstance marks a registration that hands out an instance created by the caller. Such an instance is not disposed when a resolve operation fails. This function supports internal infrastructure.
+
+<a name="InLifecycleGroup"></a>
+### func [InLifecycleGroup](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/options.go#L19>)
+
+```go
+func InLifecycleGroup(name string) LifecycleOption
+```
+
+InLifecycleGroup assigns the service to the given lifecycle group. The group name must not be empty; applying InLifecycleGroup more than once with different group names results in a registry error.
+
 <a name="LifetimeScope"></a>
-## type [LifetimeScope](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L197>)
+## type [LifetimeScope](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L222>)
 
 LifetimeScope represents the duration for which a service or object instance is retained.
 
@@ -295,7 +386,7 @@ const (
 ```
 
 <a name="ModuleFunc"></a>
-## type [ModuleFunc](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L83>)
+## type [ModuleFunc](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L97>)
 
 ModuleFunc defines a function used to register services with the given service registry.
 
@@ -304,7 +395,7 @@ type ModuleFunc func(registry ServiceRegistry) error
 ```
 
 <a name="NamedService"></a>
-## type [NamedService](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L145-L148>)
+## type [NamedService](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L162-L165>)
 
 NamedService is a generic interface defining a service with a name and an activator function.
 
@@ -316,7 +407,7 @@ type NamedService[T any] interface {
 ```
 
 <a name="ParsleyAggregateError"></a>
-## type [ParsleyAggregateError](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L56-L59>)
+## type [ParsleyAggregateError](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L71-L74>)
 
 ParsleyAggregateError represents an aggregate of multiple errors.
 
@@ -328,7 +419,7 @@ type ParsleyAggregateError struct {
 ```
 
 <a name="ParsleyAggregateError.Error"></a>
-### func \(ParsleyAggregateError\) [Error](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L67>)
+### func \(ParsleyAggregateError\) [Error](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L82>)
 
 ```go
 func (f ParsleyAggregateError) Error() string
@@ -337,7 +428,7 @@ func (f ParsleyAggregateError) Error() string
 Error returns the message associated with the ParsleyAggregateError.
 
 <a name="ParsleyAggregateError.Errors"></a>
-### func \(ParsleyAggregateError\) [Errors](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L62>)
+### func \(ParsleyAggregateError\) [Errors](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L77>)
 
 ```go
 func (f ParsleyAggregateError) Errors() []error
@@ -346,7 +437,7 @@ func (f ParsleyAggregateError) Errors() []error
 Errors returns the slice of errors contained within ParsleyAggregateError.
 
 <a name="ParsleyAggregateError.Is"></a>
-### func \(ParsleyAggregateError\) [Is](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L72>)
+### func \(ParsleyAggregateError\) [Is](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L87>)
 
 ```go
 func (f ParsleyAggregateError) Is(err error) bool
@@ -355,7 +446,7 @@ func (f ParsleyAggregateError) Is(err error) bool
 Is checks if the given error is equivalent to any error within the ParsleyAggregateError.
 
 <a name="ParsleyError"></a>
-## type [ParsleyError](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L6-L9>)
+## type [ParsleyError](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L6-L9>)
 
 ParsleyError represents an error with an associated message and optional underlying cause.
 
@@ -367,7 +458,7 @@ type ParsleyError struct {
 ```
 
 <a name="ParsleyError.Error"></a>
-### func \(ParsleyError\) [Error](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L12>)
+### func \(ParsleyError\) [Error](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L12>)
 
 ```go
 func (f ParsleyError) Error() string
@@ -376,7 +467,7 @@ func (f ParsleyError) Error() string
 Error returns the message associated with the ParsleyError.
 
 <a name="ParsleyError.Is"></a>
-### func \(ParsleyError\) [Is](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L22>)
+### func \(ParsleyError\) [Is](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L22>)
 
 ```go
 func (f ParsleyError) Is(err error) bool
@@ -385,16 +476,16 @@ func (f ParsleyError) Is(err error) bool
 Is compares the current ParsleyError's message with another error's message to determine if they are the same.
 
 <a name="ParsleyError.Unwrap"></a>
-### func \(ParsleyError\) [Unwrap](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L17>)
+### func \(ParsleyError\) [Unwrap](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L17>)
 
 ```go
 func (f ParsleyError) Unwrap() error
 ```
 
-Unwrap returns the underlying cause of the ParsleyError, allowing for error unwrapping functionality.
+Unwrap returns the underlying cause of the ParsleyError, allowing for error\-unwrapping functionality.
 
 <a name="ParsleyErrorFunc"></a>
-## type [ParsleyErrorFunc](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L27>)
+## type [ParsleyErrorFunc](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L27>)
 
 ParsleyErrorFunc is a function type that modifies a given error.
 
@@ -403,16 +494,25 @@ type ParsleyErrorFunc func(e error)
 ```
 
 <a name="ForServiceType"></a>
-### func [ForServiceType](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L46>)
+### func [ForServiceType](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L50>)
 
 ```go
-func ForServiceType(serviceType string) ParsleyErrorFunc
+func ForServiceType[T any]() ParsleyErrorFunc
 ```
 
-ForServiceType creates a ParsleyErrorFunc that sets the service type name on errors that implement the ParsleyErrorWithServiceTypeName interface.
+ForServiceType returns a ParsleyErrorFunc that sets the service type name on errors implementing ParsleyErrorWithServiceTypeName.
+
+<a name="ForServiceTypeByName"></a>
+### func [ForServiceTypeByName](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L61>)
+
+```go
+func ForServiceTypeByName(serviceType string) ParsleyErrorFunc
+```
+
+ForServiceTypeByName returns a ParsleyErrorFunc that sets the service type name on errors implementing a specific interface.
 
 <a name="WithAggregatedCause"></a>
-### func [WithAggregatedCause](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L85>)
+### func [WithAggregatedCause](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L100>)
 
 ```go
 func WithAggregatedCause(errs ...error) ParsleyErrorFunc
@@ -421,7 +521,7 @@ func WithAggregatedCause(errs ...error) ParsleyErrorFunc
 WithAggregatedCause returns a ParsleyErrorFunc that sets an aggregated error cause with the provided errors.
 
 <a name="WithCause"></a>
-### func [WithCause](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L30>)
+### func [WithCause](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L30>)
 
 ```go
 func WithCause(err error) ParsleyErrorFunc
@@ -430,18 +530,18 @@ func WithCause(err error) ParsleyErrorFunc
 WithCause wraps a given error within a ParsleyError.
 
 <a name="ParsleyErrorWithServiceTypeName"></a>
-## type [ParsleyErrorWithServiceTypeName](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/parsley_error.go#L41-L43>)
+## type [ParsleyErrorWithServiceTypeName](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/parsley_error.go#L41-L43>)
 
-ParsleyErrorWithServiceTypeName defines an interface for setting the service type name on errors.
+ParsleyErrorWithServiceTypeName defines an interface for retrieving the service type name from errors.
 
 ```go
 type ParsleyErrorWithServiceTypeName interface {
-    ServiceTypeName(name string)
+    ServiceTypeName() string
 }
 ```
 
 <a name="ReflectionError"></a>
-## type [ReflectionError](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/reflection_error.go#L4-L6>)
+## type [ReflectionError](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/reflection_error.go#L4-L6>)
 
 ReflectionError represents an error specifically related to reflection operations, extending ParsleyError.
 
@@ -452,7 +552,7 @@ type ReflectionError struct {
 ```
 
 <a name="RegistryError"></a>
-## type [RegistryError](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/registry_error.go#L29-L32>)
+## type [RegistryError](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/registry_error.go#L40-L43>)
 
 RegistryError represents an error that gets returned for failing registry operations.
 
@@ -463,8 +563,26 @@ type RegistryError struct {
 }
 ```
 
+<a name="RegistryError.Error"></a>
+### func \(\*RegistryError\) [Error](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/registry_error.go#L58>)
+
+```go
+func (r *RegistryError) Error() string
+```
+
+Error returns the message associated with the RegistryError.
+
+<a name="RegistryError.Format"></a>
+### func \(\*RegistryError\) [Format](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/registry_error.go#L63>)
+
+```go
+func (r *RegistryError) Format(s fmt.State, verb rune)
+```
+
+Format implements the fmt.Formatter interface.
+
 <a name="RegistryError.MatchesServiceType"></a>
-### func \(\*RegistryError\) [MatchesServiceType](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/registry_error.go#L43>)
+### func \(\*RegistryError\) [MatchesServiceType](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/registry_error.go#L68>)
 
 ```go
 func (r *RegistryError) MatchesServiceType(name string) bool
@@ -473,16 +591,16 @@ func (r *RegistryError) MatchesServiceType(name string) bool
 MatchesServiceType checks if the service type name of the RegistryError matches the specified name.
 
 <a name="RegistryError.ServiceTypeName"></a>
-### func \(\*RegistryError\) [ServiceTypeName](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/registry_error.go#L38>)
+### func \(\*RegistryError\) [ServiceTypeName](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/registry_error.go#L53>)
 
 ```go
-func (r *RegistryError) ServiceTypeName(name string)
+func (r *RegistryError) ServiceTypeName() string
 ```
 
-ServiceTypeName sets the service type name of the RegistryError.
+ServiceTypeName returns the service type name associated with the RegistryError.
 
 <a name="Resolver"></a>
-## type [Resolver](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L154-L161>)
+## type [Resolver](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L176-L186>)
 
 Resolver provides methods to resolve registered services based on types.
 
@@ -494,11 +612,14 @@ type Resolver interface {
 
     // ResolveWithOptions resolves services of the specified type using additional options and returns a list of resolved services or an error.
     ResolveWithOptions(ctx context.Context, serviceType ServiceType, options ...ResolverOptionsFunc) ([]interface{}, error)
+
+    // Shutdown disposes all registered singleton services that implement the Disposable interface.
+    Shutdown(ctx context.Context) error
 }
 ```
 
 <a name="ResolverError"></a>
-## type [ResolverError](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/resolver_error.go#L50-L53>)
+## type [ResolverError](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/resolver_error.go#L53-L56>)
 
 ResolverError represents an error that gets returned for failing service resolver operations.
 
@@ -509,17 +630,35 @@ type ResolverError struct {
 }
 ```
 
-<a name="ResolverError.ServiceTypeName"></a>
-### func \(\*ResolverError\) [ServiceTypeName](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/resolver_error.go#L59>)
+<a name="ResolverError.Error"></a>
+### func \(\*ResolverError\) [Error](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/resolver_error.go#L71>)
 
 ```go
-func (r *ResolverError) ServiceTypeName(name string)
+func (r *ResolverError) Error() string
 ```
 
-ServiceTypeName sets the service type name for the ResolverError instance.
+Error returns the message associated with the ResolverError.
+
+<a name="ResolverError.Format"></a>
+### func \(\*ResolverError\) [Format](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/resolver_error.go#L76>)
+
+```go
+func (r *ResolverError) Format(s fmt.State, verb rune)
+```
+
+Format implements the fmt.Formatter interface.
+
+<a name="ResolverError.ServiceTypeName"></a>
+### func \(\*ResolverError\) [ServiceTypeName](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/resolver_error.go#L66>)
+
+```go
+func (r *ResolverError) ServiceTypeName() string
+```
+
+ServiceTypeName returns the name of the service type associated with the ResolverError instance.
 
 <a name="ResolverOptionsFunc"></a>
-## type [ResolverOptionsFunc](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L151>)
+## type [ResolverOptionsFunc](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L173>)
 
 ResolverOptionsFunc represents a function that configures a service registry used by the resolver.
 
@@ -528,7 +667,7 @@ type ResolverOptionsFunc func(registry ServiceRegistry) error
 ```
 
 <a name="ServiceKey"></a>
-## type [ServiceKey](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L26-L28>)
+## type [ServiceKey](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L26-L28>)
 
 ServiceKey represents a unique key for identifying services in the service registry.
 
@@ -539,7 +678,7 @@ type ServiceKey struct {
 ```
 
 <a name="NewServiceKey"></a>
-### func [NewServiceKey](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L36>)
+### func [NewServiceKey](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L36>)
 
 ```go
 func NewServiceKey(value string) ServiceKey
@@ -548,7 +687,7 @@ func NewServiceKey(value string) ServiceKey
 NewServiceKey creates a new ServiceKey with the given value.
 
 <a name="ServiceKey.String"></a>
-### func \(ServiceKey\) [String](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L31>)
+### func \(ServiceKey\) [String](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L31>)
 
 ```go
 func (s ServiceKey) String() string
@@ -557,7 +696,7 @@ func (s ServiceKey) String() string
 String Gets the value of the current ServiceKey instance.
 
 <a name="ServiceRegistration"></a>
-## type [ServiceRegistration](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L98-L117>)
+## type [ServiceRegistration](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L112-L134>)
 
 ServiceRegistration represents a service registrations.
 
@@ -566,6 +705,9 @@ type ServiceRegistration interface {
 
     // Id Returns the unique identifier of the service registration.
     Id() uint64
+
+    // LifecycleGroup returns the lifecycle group this service registration belongs to.
+    LifecycleGroup() string
 
     // InvokeActivator calls the activator function with the provided parameters and returns the resulting instance and any error.
     InvokeActivator(ctx context.Context, params ...interface{}) (interface{}, error)
@@ -585,7 +727,7 @@ type ServiceRegistration interface {
 ```
 
 <a name="ServiceRegistrationList"></a>
-## type [ServiceRegistrationList](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L120-L134>)
+## type [ServiceRegistrationList](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L137-L151>)
 
 ServiceRegistrationList provides functionality to manage a list of service registrations. This interface supports internal infrastructure services.
 
@@ -608,7 +750,7 @@ type ServiceRegistrationList interface {
 ```
 
 <a name="ServiceRegistrationSetup"></a>
-## type [ServiceRegistrationSetup](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L137-L142>)
+## type [ServiceRegistrationSetup](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L154-L159>)
 
 ServiceRegistrationSetup extends ServiceRegistration and supports internal infrastructure services.
 
@@ -622,7 +764,7 @@ type ServiceRegistrationSetup interface {
 ```
 
 <a name="ServiceRegistry"></a>
-## type [ServiceRegistry](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L57-L80>)
+## type [ServiceRegistry](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L57-L94>)
 
 ServiceRegistry provides methods to map service types to activator functions. The service registration organizes and stores the metadata required by the service resolver.
 
@@ -639,6 +781,9 @@ type ServiceRegistry interface {
     // GetServiceRegistrations retrieves all service registrations.
     GetServiceRegistrations() ([]ServiceRegistration, error)
 
+    // GetTeardownOrder returns the declared lifecycle group teardown order. An empty result means no teardown order is declared.
+    GetTeardownOrder() []string
+
     // IsRegistered checks if a service of the specified ServiceType is registered in the service registry.
     IsRegistered(serviceType ServiceType) bool
 
@@ -650,11 +795,22 @@ type ServiceRegistry interface {
 
     // RegisterModuleIf registers one or more modules with the service registry if the provided condition is true.
     RegisterModuleIf(condition bool, modules ...ModuleFunc) error
+
+    // RegisterWithOptions registers a service with its activator function, lifetime scope, and lifecycle options.
+    RegisterWithOptions(activatorFunc any, scope LifetimeScope, options ...LifecycleOption) error
+
+    // SetTeardownOrder declares the lifecycle group teardown order, replacing any previously declared order. The order
+    // takes effect when a resolver is created (singleton services) or a scoped context is created (scoped services).
+    //
+    // The order applies within singleton services and within scoped services, but not across the two: they are disposed
+    // separately, by Resolver.Shutdown and by disposing the scope. Listing the group of a singleton service before the
+    // group of a scoped service does not dispose the singleton service first.
+    SetTeardownOrder(groups ...string)
 }
 ```
 
 <a name="ServiceRegistryAccessor"></a>
-## type [ServiceRegistryAccessor](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L86-L95>)
+## type [ServiceRegistryAccessor](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L100-L109>)
 
 ServiceRegistryAccessor provides methods to access and retrieve service registrations from the registry.
 
@@ -672,7 +828,7 @@ type ServiceRegistryAccessor interface {
 ```
 
 <a name="ServiceType"></a>
-## type [ServiceType](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/types.go#L41-L54>)
+## type [ServiceType](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/types.go#L41-L54>)
 
 ServiceType represents a service type.
 
@@ -694,7 +850,7 @@ type ServiceType interface {
 ```
 
 <a name="MakeServiceType"></a>
-### func [MakeServiceType](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/service_type.go#L44>)
+### func [MakeServiceType](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/service_type.go#L44>)
 
 ```go
 func MakeServiceType[T any]() ServiceType
@@ -703,7 +859,7 @@ func MakeServiceType[T any]() ServiceType
 MakeServiceType creates a ServiceType instance for the specified generic type T.
 
 <a name="ServiceTypeFrom"></a>
-### func [ServiceTypeFrom](<https://github.com/matzefriedrich/parsley/blob/main/parsley/pkg/types/service_type.go#L51>)
+### func [ServiceTypeFrom](<https://github.com/matzefriedrich/parsley/blob/main/pkg/types/service_type.go#L51>)
 
 ```go
 func ServiceTypeFrom(t reflect.Type) ServiceType

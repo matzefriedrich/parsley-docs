@@ -23,6 +23,9 @@
 ## Resolving Services
 
 - [Service Disposal & Cleanup in Parsley](https://matzefriedrich.github.io/parsley-docs/resolving/service-disposal.md): Learn how to manage resource cleanup and lifecycle disposal for singleton and scoped services using the Disposable interface in Parsley.
+- [Cleanup After Failed Resolve Operations](https://matzefriedrich.github.io/parsley-docs/resolving/failed-resolve-cleanup.md): Learn which service instances Parsley disposes when a resolve operation fails, and which instances it keeps.
+- [Lifecycle Groups](https://matzefriedrich.github.io/parsley-docs/resolving/lifecycle-groups.md): Group services and declare the order in which Parsley disposes them, independent of the order in which they were resolved.
+- [Walkthrough: Graceful Shutdown](https://matzefriedrich.github.io/parsley-docs/resolving/graceful-shutdown.md): Shut down an application cleanly on SIGTERM and dispose its services in a declared order with Parsley.
 - [Lifetime Scopes in Parsley](https://matzefriedrich.github.io/parsley-docs/resolving/lifetime-scopes.md): Manage service instance lifetimes in Parsley using transient, scoped, and singleton lifetime settings.
 - [Passing Specific Instances to the Resolver](https://matzefriedrich.github.io/parsley-docs/resolving/resolve-with.md): Use ResolveWithOptions in Parsley to dynamically pass specific instances to the resolver and override registered dependencies.
 - [Live Services: Activating Unregistered Dependencies](https://matzefriedrich.github.io/parsley-docs/resolving/resolve-live-services.md): Create instances of unregistered dependencies dynamically in Parsley while leveraging existing registered services.

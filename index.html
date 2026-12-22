@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/parsley-docs">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.839405328184">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851213297866">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -38,11 +38,11 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="resources/css/retype.css?v=4.6.0.839405328184" rel="stylesheet">
+    <link href="resources/css/retype.css?v=4.6.0.851213297866" rel="stylesheet">
 
-    <script data-cfasync="false" src="resources/js/config.js?v=4.6.0.839405328184" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="resources/js/config.js?v=4.6.0.851213297866" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="resources/js/lunr.js?v=4.6.0.839405328184" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="resources/js/lunr.js?v=4.6.0.851213297866" data-turbo-eval="false" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -59,7 +59,7 @@
                 <div class="flex items-center px-2 md:px-6">
                     <a id="retype-branding-logo" href="https://matzefriedrich.github.io/parsley-docs/" class="flex items-center leading-snug text-2xl">
                         <span class="dark:text-white font-bold line-clamp-1 md:line-clamp-2">Parsley</span>
-                    </a><span id="retype-branding-label" class="inline-flex mt-1 px-2 py-1 ml-4 text-xs font-medium leading-none items-center rounded-md bg-branding-label-bg text-branding-label-text ring-1 ring-branding-label-border ring-inset md:inline-block">v1.7.0</span>
+                    </a><span id="retype-branding-label" class="inline-flex mt-1 px-2 py-1 ml-4 text-xs font-medium leading-none items-center rounded-md bg-branding-label-bg text-branding-label-text ring-1 ring-branding-label-border ring-inset md:inline-block">v1.9.1</span>
                 </div>
     
                 <span class="hidden h-8 border-r md:inline-block border-base-border"></span>
@@ -189,7 +189,9 @@
 <li><strong>Resolve by Type:</strong> Support for both interfaces and pointer types.</li>
 <li><strong>Safe Casting:</strong> Use <code translate="no" v-pre>ResolveRequiredService[T]</code> for type-safe resolutions.</li>
 <li><strong>Lifetime Management:</strong> <a href="resolving/lifetime-scopes/">Register types with singleton, scoped, or transient lifetimes</a>.</li>
-<li><strong>Service Cleanup:</strong> <a href="resolving/service-disposal/">Automatically dispose singleton and scoped services</a> implementing the <code translate="no" v-pre>Disposable</code> interface during application shutdown or scope disposal.</li>
+<li><strong>Service Cleanup:</strong> <a href="resolving/service-disposal/">Automatically dispose singleton and scoped services</a> implementing the <code translate="no" v-pre>Disposable</code> interface during application shutdown or scope disposal. <a href="resolving/failed-resolve-cleanup/">Services constructed by a failed resolve operation</a> are disposed immediately.</li>
+<li><strong>Lifecycle Groups:</strong> <a href="resolving/lifecycle-groups/">Declare the teardown order of services</a> independently of the resolution order.</li>
+<li><strong>Graceful Shutdown:</strong> <a href="resolving/graceful-shutdown/">Stop an application cleanly on <code translate="no" v-pre>SIGTERM</code></a> and dispose its services in order.</li>
 <li><strong>Validate Service Registrations:</strong> Parsley now includes <a href="advanced-features/service-registration-validation/">built-in validation for service registrations</a> to prevent runtime errors due to missing or circular dependencies.</li>
 </ul>
 <h3 id="advanced-registrations">Advanced Registrations</h3>

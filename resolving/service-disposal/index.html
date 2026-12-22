@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/parsley-docs">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.839405328184">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851213297866">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -38,12 +38,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../resources/css/retype.css?v=4.6.0.839405328184" rel="stylesheet">
+    <link href="../../resources/css/retype.css?v=4.6.0.851213297866" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.839405328184" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.851213297866" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.839405328184" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../resources/js/prism.js?v=4.6.0.839405328184" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.851213297866" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../resources/js/prism.js?v=4.6.0.851213297866" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -60,7 +60,7 @@
                 <div class="flex items-center px-2 md:px-6">
                     <a id="retype-branding-logo" href="https://matzefriedrich.github.io/parsley-docs/" class="flex items-center leading-snug text-2xl">
                         <span class="dark:text-white font-bold line-clamp-1 md:line-clamp-2">Parsley</span>
-                    </a><span id="retype-branding-label" class="inline-flex mt-1 px-2 py-1 ml-4 text-xs font-medium leading-none items-center rounded-md bg-branding-label-bg text-branding-label-text ring-1 ring-branding-label-border ring-inset md:inline-block">v1.7.0</span>
+                    </a><span id="retype-branding-label" class="inline-flex mt-1 px-2 py-1 ml-4 text-xs font-medium leading-none items-center rounded-md bg-branding-label-bg text-branding-label-text ring-1 ring-branding-label-border ring-inset md:inline-block">v1.9.1</span>
                 </div>
     
                 <span class="hidden h-8 border-r md:inline-block border-base-border"></span>
@@ -216,7 +216,7 @@
 </doc-codeblock></div>
 <p>When services managed by Parsley implement <code translate="no" v-pre>Dispose(ctx context.Context) error</code>, the framework can automatically track them and invoke their cleanup routines during application shutdown or scope disposal.</p>
 <h2 id="singleton-service-disposal-resolvershutdown">Singleton Service Disposal: <code translate="no" v-pre>Resolver.Shutdown</code></h2>
-<p>Singleton services remain valid for the lifetime of the resolver. To clean up all registered singleton services that implement <code translate="no" v-pre>Disposable</code>, you can call the <code translate="no" v-pre>Shutdown</code> method on the <code translate="no" v-pre>Resolver</code> interface:</p>
+<p>Singleton services remain valid for the lifetime of the resolver. To clean up all resolved singleton services that implement <code translate="no" v-pre>Disposable</code>, you can call the <code translate="no" v-pre>Shutdown</code> method on the <code translate="no" v-pre>Resolver</code> interface:</p>
 <div id="singleton-service-disposal-resolvershutdown-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-go"><code v-pre class="language-go">err := resolver.Shutdown(ctx)</code></pre>
 </doc-codeblock></div>
@@ -236,7 +236,7 @@ func NewDatabaseClient() *DatabaseClient {
     return &amp;DatabaseClient{}
 }</code></pre>
 </doc-codeblock></div>
-<p>Registering and shutting down the singleton service:</p>
+<p>Register, resolve, and shut down the singleton service:</p>
 <div id="example-code-2" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-go"><code v-pre class="language-go">registry := registration.NewServiceRegistry()
 _ = registration.RegisterSingleton(registry, NewDatabaseClient)
@@ -250,7 +250,7 @@ client, _ := resolving.ResolveRequiredService[*DatabaseClient](ctx, resolver)
 // Shut down the resolver to clean up singletons
 err := resolver.Shutdown(ctx)
 if err != nil {
-    // Handle error (or NewAggregateError if multiple services return errors)
+    // Handle the error
 }</code></pre>
 </doc-codeblock></div>
 <h2 id="scoped-service-disposal-disposescope">Scoped Service Disposal: <code translate="no" v-pre>DisposeScope</code></h2>
@@ -272,20 +272,50 @@ client, _ := resolving.ResolveRequiredService[*DatabaseClient](ctx, resolver)
 // Dispose the scope when the request or task completes
 err := resolving.DisposeScope(ctx)</code></pre>
 </doc-codeblock></div>
-<blockquote>
-<p><strong>Note:</strong> Transient services are not tracked by the resolver or scope bags and are not automatically disposed by <code translate="no" v-pre>Shutdown</code> or <code translate="no" v-pre>DisposeScope</code>. Callers are responsible for cleaning up transient instances if needed.</p>
-</blockquote>
+<h2 id="failed-resolve-operations">Failed Resolve Operations</h2>
+<p>If a resolve operation fails, Parsley disposes the singleton services that the operation has constructed, along with the scoped services that depend on them. See <a href="../failed-resolve-cleanup/">Cleanup After Failed Resolve Operations</a> for details.</p>
+<h2 id="lazy-and-named-services">Lazy and Named Services</h2>
+<p>Instances obtained through <code translate="no" v-pre>features.Lazy[T]</code> or a named service resolver are disposed according to the lifetime scope and lifecycle group of their registration.</p>
+<h2 id="instances-owned-by-the-caller">Instances Owned by the Caller</h2>
+<p>Parsley does not dispose the following instances. The caller is responsible for cleaning them up if needed:</p>
+<ul>
+<li>Transient services.</li>
+<li>Instances created with <code translate="no" v-pre>resolving.Activate</code>.</li>
+</ul>
 <h2 id="disposal-order-and-thread-safety">Disposal Order and Thread Safety</h2>
 <ul>
-<li><strong>Reverse Order of Creation:</strong> When disposing singleton or scoped instances, Parsley automatically tracks instances in an internal container (<code translate="no" v-pre>InstanceBag</code>) and disposes them in the <strong>reverse order of their creation</strong>. This ensures that dependencies created earlier outlive their dependents during teardown.</li>
+<li><strong>Reverse Order of Creation:</strong> By default, Parsley disposes singleton or scoped instances in the <strong>reverse order of their creation</strong>. This ensures that dependencies created earlier outlive their dependents during teardown.</li>
+<li><strong>Explicit Order:</strong> Use <a href="../lifecycle-groups/">lifecycle groups</a> to declare a teardown order that does not depend on the creation order.</li>
 <li><strong>Thread Safety:</strong> Service disposal is thread-safe, protecting against concurrent shutdown or scope disposal requests.</li>
-<li><strong>Error Aggregation:</strong> If multiple services return an error during <code translate="no" v-pre>Dispose</code>, Parsley aggregates them using <code translate="no" v-pre>ParsleyError</code> in <code translate="no" v-pre>pkg/types</code>.</li>
+<li><strong>Error Aggregation:</strong> If multiple services return an error during <code translate="no" v-pre>Dispose</code>, Parsley aggregates them in a resolver error.</li>
 </ul>
 <h2 id="automatic-application-shutdown">Automatic Application Shutdown</h2>
-<p>When bootstrapping applications using <code translate="no" v-pre>bootstrap.RunParsleyApplication</code>, Parsley automatically handles the disposal of singleton and scoped services upon application exit, ensuring clean resource teardown without manual <code translate="no" v-pre>Shutdown</code> calls.</p>
+<p>When bootstrapping applications using <code translate="no" v-pre>bootstrap.RunParsleyApplication</code>, Parsley disposes scoped services first and singleton services second when the application exits, so that scoped services can still use their singleton dependencies during teardown. No manual <code translate="no" v-pre>Shutdown</code> call is needed.</p>
 <div id="retype-backlinks">
     <h2>See also</h2>
 <div class="card-compact-group">
+<div class="card-compact-container">
+    <a href="/parsley-docs/registration/bootstrap-application/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-icon inline-flex shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" role="presentation" fill="currentColor"><!--icon--><path d="M3 3a2 2 0 0 1 2-2h9.982a2 2 0 0 1 1.414.586l4.018 4.018A2 2 0 0 1 21 7.018V21a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm2-.5a.5.5 0 0 0-.5.5v18a.5.5 0 0 0 .5.5h14a.5.5 0 0 0 .5-.5V8.5h-4a2 2 0 0 1-2-2v-4Zm10 0v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 0-.146-.336l-4.018-4.018A.5.5 0 0 0 15 2.5Z"/></svg></span>
+                <span class="card-compact-title">Bootstrap Application</span>
+            </div>
+            <p class="card-compact-description">Manage your application's lifecycle and dependency injection using the Parsley bootstrap package.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/parsley-docs/resolving/resolve-lazy-proxy/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-icon inline-flex shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" role="presentation" fill="currentColor"><!--icon--><path d="M3 3a2 2 0 0 1 2-2h9.982a2 2 0 0 1 1.414.586l4.018 4.018A2 2 0 0 1 21 7.018V21a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm2-.5a.5.5 0 0 0-.5.5v18a.5.5 0 0 0 .5.5h14a.5.5 0 0 0 .5-.5V8.5h-4a2 2 0 0 1-2-2v-4Zm10 0v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 0-.146-.336l-4.018-4.018A.5.5 0 0 0 15 2.5Z"/></svg></span>
+                <span class="card-compact-title">Lazy Proxies</span>
+            </div>
+            <p class="card-compact-description">Optimize performance by using lazy proxies in Parsley to defer service instance creation until they are needed.</p>
+        </div>
+    </a>
+</div>
 <div class="card-compact-container">
     <a href="/parsley-docs/resolving/lifetime-scopes/" class="group card-compact no-link">
         <div class="card-compact-body">
@@ -294,6 +324,17 @@ err := resolving.DisposeScope(ctx)</code></pre>
                 <span class="card-compact-title">Lifetime Scopes in Parsley</span>
             </div>
             <p class="card-compact-description">Manage service instance lifetimes in Parsley using transient, scoped, and singleton lifetime settings.</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/parsley-docs/resolving/resolve-live-services/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-icon inline-flex shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" role="presentation" fill="currentColor"><!--icon--><path d="M3 3a2 2 0 0 1 2-2h9.982a2 2 0 0 1 1.414.586l4.018 4.018A2 2 0 0 1 21 7.018V21a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm2-.5a.5.5 0 0 0-.5.5v18a.5.5 0 0 0 .5.5h14a.5.5 0 0 0 .5-.5V8.5h-4a2 2 0 0 1-2-2v-4Zm10 0v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 0-.146-.336l-4.018-4.018A.5.5 0 0 0 15 2.5Z"/></svg></span>
+                <span class="card-compact-title">Live Services: Activating Unregistered Dependencies</span>
+            </div>
+            <p class="card-compact-description">Create instances of unregistered dependencies dynamically in Parsley while leveraging existing registered services.</p>
         </div>
     </a>
 </div>
@@ -349,10 +390,10 @@ err := resolving.DisposeScope(ctx)</code></pre>
                     </div>
             
                     <div class="w-1/2">
-                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../resolving/lifetime-scopes/">
+                        <a class="px-5 py-4 -mx-px h-full flex items-center justify-end break-normal font-medium text-body-link border border-base-border hover:border-base-border-hover rounded-r-lg transition-colors duration-150 relative hover:z-5" href="../../resolving/failed-resolve-cleanup/">
                             <span>
                                 <span class="block text-xs font-normal text-right text-base-text-muted">Next</span>
-                                <span class="block mt-1">Lifetime Scopes</span>
+                                <span class="block mt-1">Failed Resolve Cleanup</span>
                             </span>
                             <svg xmlns="http://www.w3.org/2000/svg" class="ml-3" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" overflow="visible"><path d="M19.92 12.38a1 1 0 00-.22-1.09l-7-7a.996.996 0 10-1.41 1.41l5.3 5.3H5c-.55 0-1 .45-1 1s.45 1 1 1h11.59l-5.29 5.29a.996.996 0 000 1.41c.19.2.44.3.7.3s.51-.1.71-.29l7-7c.09-.09.16-.21.21-.33z" /><path fill="none" d="M0 0h24v24H0z" /></svg>
                         </a>

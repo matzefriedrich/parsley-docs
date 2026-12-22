@@ -57,8 +57,8 @@ To validate your service registrations, use the following code:
 func main() {
     registry := registration.NewServiceRegistry()
 
-    _ = registration.RegisterTransient(NewA)
-    _ = registration.RegisterTransient(NewB)
+    _ = registration.RegisterTransient(registry, NewA)
+    _ = registration.RegisterTransient(registry, NewB)
 
     registryValidator := registration.NewServiceRegistrationsValidator()
     err := registryValidator.Validate(registry)

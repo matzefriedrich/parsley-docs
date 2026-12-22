@@ -42,4 +42,5 @@ When you call `bootstrap.RunParsleyApplication`, the following steps are perform
 2. **Module Configuration:** All provided `ModuleFunc` functions are executed to register services and configurations.
 3. **Application Registration:** The `appFactoryFunc` is registered as a singleton service of type `bootstrap.Application`.
 4. **Resolution:** The `bootstrap.Application` instance is resolved from the registry.
-5. **Execution:** The `Run` method of the resolved application instance is invoked with the provided context.
+5. **Execution:** The `Run` method of the resolved application instance is invoked with a scoped context derived from the provided context.
+6. **Teardown:** When `Run` returns, scoped services are [disposed](../resolving/service-disposal.md) first, followed by singleton services. A [teardown order](../resolving/lifecycle-groups.md) declared by a module applies within each of the two.

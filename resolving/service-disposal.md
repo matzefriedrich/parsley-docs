@@ -16,7 +16,7 @@ When services managed by Parsley implement `Dispose(ctx context.Context) error`,
 
 ## Singleton Service Disposal: `Resolver.Shutdown`
 
-Singleton services remain valid for the lifetime of the resolver. To clean up all registered singleton services that implement `Disposable`, you can call the `Shutdown` method on the `Resolver` interface:
+Singleton services remain valid for the lifetime of the resolver. To clean up all resolved singleton services that implement `Disposable`, you can call the `Shutdown` method on the `Resolver` interface:
 
 ```go
 err := resolver.Shutdown(ctx)
@@ -41,7 +41,7 @@ func NewDatabaseClient() *DatabaseClient {
 }
 ```
 
-Registering and shutting down the singleton service:
+Register, resolve, and shut down the singleton service:
 
 ```go
 registry := registration.NewServiceRegistry()
@@ -56,7 +56,7 @@ client, _ := resolving.ResolveRequiredService[*DatabaseClient](ctx, resolver)
 // Shut down the resolver to clean up singletons
 err := resolver.Shutdown(ctx)
 if err != nil {
-    // Handle error (or NewAggregateError if multiple services return errors)
+    // Handle the error
 }
 ```
 
@@ -84,14 +84,28 @@ client, _ := resolving.ResolveRequiredService[*DatabaseClient](ctx, resolver)
 err := resolving.DisposeScope(ctx)
 ```
 
-> **Note:** Transient services are not tracked by the resolver or scope bags and are not automatically disposed by `Shutdown` or `DisposeScope`. Callers are responsible for cleaning up transient instances if needed.
+## Failed Resolve Operations
+
+If a resolve operation fails, Parsley disposes the singleton services that the operation has constructed, along with the scoped services that depend on them. See [Cleanup After Failed Resolve Operations](failed-resolve-cleanup.md) for details.
+
+## Lazy and Named Services
+
+Instances obtained through `features.Lazy[T]` or a named service resolver are disposed according to the lifetime scope and lifecycle group of their registration.
+
+## Instances Owned by the Caller
+
+Parsley does not dispose the following instances. The caller is responsible for cleaning them up if needed:
+
+* Transient services.
+* Instances created with `resolving.Activate`.
 
 ## Disposal Order and Thread Safety
 
-- **Reverse Order of Creation:** When disposing singleton or scoped instances, Parsley automatically tracks instances in an internal container (`InstanceBag`) and disposes them in the **reverse order of their creation**. This ensures that dependencies created earlier outlive their dependents during teardown.
+- **Reverse Order of Creation:** By default, Parsley disposes singleton or scoped instances in the **reverse order of their creation**. This ensures that dependencies created earlier outlive their dependents during teardown.
+- **Explicit Order:** Use [lifecycle groups](lifecycle-groups.md) to declare a teardown order that does not depend on the creation order.
 - **Thread Safety:** Service disposal is thread-safe, protecting against concurrent shutdown or scope disposal requests.
-- **Error Aggregation:** If multiple services return an error during `Dispose`, Parsley aggregates them using `ParsleyError` in `pkg/types`.
+- **Error Aggregation:** If multiple services return an error during `Dispose`, Parsley aggregates them in a resolver error.
 
 ## Automatic Application Shutdown
 
-When bootstrapping applications using `bootstrap.RunParsleyApplication`, Parsley automatically handles the disposal of singleton and scoped services upon application exit, ensuring clean resource teardown without manual `Shutdown` calls.
+When bootstrapping applications using `bootstrap.RunParsleyApplication`, Parsley disposes scoped services first and singleton services second when the application exits, so that scoped services can still use their singleton dependencies during teardown. No manual `Shutdown` call is needed.

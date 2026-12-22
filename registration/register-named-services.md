@@ -18,6 +18,8 @@ In this example, `RegisterNamed` is used to register the constructor functions `
 
 > **Note:** Implementation types with names are automatically registered as an unnamed service with the desired interface type and lifetime scope. So, named services can be resolved (separately) by name or as a list of service instances per interface type.
 
+For singleton and scoped lifetimes, resolving by name and resolving by service type yield the same instance. If you register the same constructor function under a second name, that name gets its own instance.
+
 ## Resolve and Use Named Services
 
 To resolve a named service, you use a factory function that takes the name of the service (a `string` parameter) and returns an instance of the service along with any errors. This resolution is performed using the `ResolveRequiredService` function:
