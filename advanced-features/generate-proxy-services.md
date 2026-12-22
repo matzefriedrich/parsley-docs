@@ -17,7 +17,7 @@ The Parsley CLI introduces a powerful feature for advanced dependency injection 
 
 Use the following command to install the `parsley-cli` utility:
 ```bash
-go install github.com/matzefriedrich/parsley/cmd/parsley-cli
+go install github.com/matzefriedrich/parsley/cmd/parsley-cli@latest
 ```
 
 ## Example
