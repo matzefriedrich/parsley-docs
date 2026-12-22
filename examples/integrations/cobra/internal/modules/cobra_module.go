@@ -18,7 +18,7 @@ func CobraApplicationModule(appName string, appDescription string) func(registry
 	return func(registry types.ServiceRegistry) error {
 
 		// Enable resolution of *cobra.Command objects at once (as a list)
-		_ = features.RegisterList[*cobra.Command](context.Background(), registry)
+		_ = features.RegisterList[*cobra.Command](registry)
 
 		// Register a factory function for *CommandLineApplication
 		_ = registration.RegisterSingleton(registry, func(resolver types.Resolver) *charmer.CommandLineApplication {

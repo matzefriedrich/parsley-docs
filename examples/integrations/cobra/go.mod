@@ -1,10 +1,10 @@
 module github.com/matzefriedrich/parsley-docs/examples/integrations/cobra
 
-go 1.26.2
+go 1.27
 
 require (
-	github.com/matzefriedrich/cobra-extensions v0.6.0
-	github.com/matzefriedrich/parsley v1.3.3
+	github.com/matzefriedrich/cobra-extensions v0.11.0
+	github.com/matzefriedrich/parsley v1.9.1
 	github.com/spf13/cobra v1.10.2
 )
 
@@ -13,5 +13,5 @@ require (
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/russross/blackfriday/v2 v2.1.0 // indirect
 	github.com/spf13/pflag v1.0.10 // indirect
-	go.yaml.in/yaml/v3 v3.0.4 // indirect
+	go.yaml.in/yaml/v3 v3.0.5 // indirect
 )
