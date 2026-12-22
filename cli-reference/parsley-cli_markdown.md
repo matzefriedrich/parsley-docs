@@ -10,7 +10,7 @@ parsley-cli markdown [flags]
 
 ```
   -h, --help            help for markdown
-      --output string   The output folder for markdown documentation
+      --output string   The output folder for markdown documentation (default ".")
 ```
 
 ### SEE ALSO

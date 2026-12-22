@@ -5,7 +5,7 @@
 - [Welcome to Parsley](https://matzefriedrich.github.io/parsley-docs/index.md): Welcome to Parsley
 - [Quick Start](https://matzefriedrich.github.io/parsley-docs/quick-start/index.md): Learn how to register and resolve services dynamically using Parsley to implement the Inversion of Control design principle.
 - [Licensing Information](https://matzefriedrich.github.io/parsley-docs/licensing.md): The Parsley library is released under the Apache License, Version 2.0. This license allows you to freely use, modify, and distribute the library, provided that certain conditions are met, such as including the original license and a notice of modifications.
-- [CLI Reference](https://matzefriedrich.github.io/parsley-docs/cli-reference/index.md): With the Parsley CLI, you can generate boilerplate code for advanced DI features effortlessly Whether you're working with proxies, decorators, or need support for dynamic dependency resolution, Parsley CLI has you covered.
+- [CLI Reference](https://matzefriedrich.github.io/parsley-docs/cli-reference/index.md): With the Parsley CLI, you can generate boilerplate code for advanced DI features effortlessly. Whether you're working with proxies, decorators, or need support for dynamic dependency resolution, Parsley CLI has you covered.
 
 ## Registration Concepts
 

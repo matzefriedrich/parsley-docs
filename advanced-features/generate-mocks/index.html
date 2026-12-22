@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/parsley-docs">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851213297866">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851214163910">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -38,12 +38,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../resources/css/retype.css?v=4.6.0.851213297866" rel="stylesheet">
+    <link href="../../resources/css/retype.css?v=4.6.0.851214163910" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.851213297866" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.851214163910" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.851213297866" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../resources/js/prism.js?v=4.6.0.851213297866" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.851214163910" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../resources/js/prism.js?v=4.6.0.851214163910" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -225,7 +225,7 @@ type Greeter interface {
 </doc-codeblock></div>
 <p>By adding the <code translate="no" v-pre>//go:generate</code> directive at the top, we instruct Parsley&#x27;s CLI to generate a mock implementation for this interface.</p>
 <h3 id="the-generated-mock-code">The Generated Mock Code</h3>
-<p>After running the <code translate="no" v-pre>parsley-cli generate mocks</code> command, Parsley generates the following mock implementation code. A <code translate="no" v-pre>mock.g.go</code> file is automatically created, and any manual changes will be overwritten if the command is rerun.</p>
+<p>After running the <code translate="no" v-pre>parsley-cli generate mocks</code> command, Parsley generates the following mock implementation code. The output file is named after the source file (for <code translate="no" v-pre>greeter.go</code>, it is <code translate="no" v-pre>greeter.mocks.g.go</code>), and any manual changes will be overwritten if the command is rerun.</p>
 <div id="the-generated-mock-code-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-go"><code v-pre class="language-go">package features
 
@@ -235,25 +235,25 @@ import (
 
 type greeterMock struct {
     features.MockBase
-    SayHelloFunc   SayHelloFunc
-    SayNothingFunc SayNothingFunc
+    SayHelloFunc   Greeter_SayHelloFunc
+    SayNothingFunc Greeter_SayNothingFunc
 }
 
-type SayHelloFunc func(name string) (string, error)
-type SayNothingFunc func()
+type Greeter_SayHelloFunc func(name string) (string, error)
+type Greeter_SayNothingFunc func()
 
 const (
-    FunctionSayHello   = &quot;SayHello&quot;
-    FunctionSayNothing = &quot;SayNothing&quot;
+    Function_Greeter_SayHello   = &quot;SayHello&quot;
+    Function_Greeter_SayNothing = &quot;SayNothing&quot;
 )
 
 func (m *greeterMock) SayHello(name string) (string, error) {
-    m.TraceMethodCall(FunctionSayHello, name)
+    m.TraceMethodCall(Function_Greeter_SayHello, name)
     return m.SayHelloFunc(name)
 }
 
 func (m *greeterMock) SayNothing() {
-    m.TraceMethodCall(FunctionSayNothing)
+    m.TraceMethodCall(Function_Greeter_SayNothing)
     m.SayNothingFunc()
 }
 
@@ -270,11 +270,30 @@ func NewGreeterMock() *greeterMock {
         },
         SayNothingFunc: func() {},
     }
-    mock.AddFunction(FunctionSayHello, &quot;SayHello(name string) (string, error)&quot;)
-    mock.AddFunction(FunctionSayNothing, &quot;SayNothing()&quot;)
+    mock.AddFunction(Function_Greeter_SayHello, &quot;SayHello(name string) (string, error)&quot;)
+    mock.AddFunction(Function_Greeter_SayNothing, &quot;SayNothing()&quot;)
     return mock
 }</code></pre>
 </doc-codeblock></div>
+<h2 id="selecting-interfaces">Selecting Interfaces</h2>
+<p>By default, a mock is generated for every interface in the source file. Two annotations, placed in a comment line above an interface, change this:</p>
+<ul>
+<li><code translate="no" v-pre>//parsley:mock</code>: generate mocks only for the interfaces marked this way.</li>
+<li><code translate="no" v-pre>//parsley:ignore</code>: generate mocks for all interfaces except the marked ones.</li>
+</ul>
+<div id="selecting-interfaces-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-go"><code v-pre class="language-go">//parsley:mock
+type Greeter interface {
+    SayHello(name string) (string, error)
+    SayNothing()
+}
+
+// No mock is generated for this interface, because another one is marked.
+type Logger interface {
+    Log(message string)
+}</code></pre>
+</doc-codeblock></div>
+<p>The annotations are evaluated per source file. If a file contains at least one <code translate="no" v-pre>//parsley:mock</code> annotation, <code translate="no" v-pre>//parsley:ignore</code> annotations in that file have no effect.</p>
 <h2 id="configuring-mocks-in-tests">Configuring Mocks in Tests</h2>
 <p>Once the mock has been generated, it can be used in your tests as a drop-in replacement for the actual service. You can configure its behavior by overriding the functions for each method in the interface.</p>
 <p>Here&#x27;s an example of how to test the <code translate="no" v-pre>GreeterMock</code> type by configuring the behavior of <code translate="no" v-pre>SayHello</code> and using Parsley&#x27;s <code translate="no" v-pre>Verify</code> assertion helpers:</p>
@@ -305,9 +324,9 @@ func Test_GreeterMock_SayHello(t *testing.T) {
     assert.NoError(t, err)
     assert.Equal(t, &quot;Hi, John&quot;, actual)
 
-    assert.True(t, mock.Verify(FunctionSayHello, features.TimesOnce(), features.Exact(expectedName)))
-    assert.True(t, mock.Verify(FunctionSayHello, features.TimesNever(), features.Exact(&quot;Jane&quot;)))
-    assert.True(t, mock.Verify(FunctionSayHello, features.TimesExactly(2)))
+    assert.True(t, mock.Verify(Function_Greeter_SayHello, features.TimesOnce(), features.Exact(expectedName)))
+    assert.True(t, mock.Verify(Function_Greeter_SayHello, features.TimesNever(), features.Exact(&quot;Jane&quot;)))
+    assert.True(t, mock.Verify(Function_Greeter_SayHello, features.TimesExactly(2)))
 }</code></pre>
 </doc-codeblock></div>
 <h2 id="verifying-method-calls-and-arguments">Verifying Method Calls (and Arguments)</h2>
@@ -316,6 +335,7 @@ func Test_GreeterMock_SayHello(t *testing.T) {
 <ul>
 <li><strong>TimesOnce</strong>: Verifies that a method was called exactly once.</li>
 <li><strong>TimesNever</strong>: Verifies that a method was never called.</li>
+<li><strong>TimesAtLeastOnce</strong>: Verifies that a method was called one or more times.</li>
 <li><strong>TimesExactly</strong>: Verifies that a method was called exactly <code translate="no" v-pre>n</code> times.</li>
 </ul>
 <h3 id="argument-matching">Argument Matching</h3>
@@ -323,6 +343,12 @@ func Test_GreeterMock_SayHello(t *testing.T) {
 <li><strong>Exact</strong>: Matches arguments exactly.</li>
 <li><strong>IsAny</strong>: Matches any given argument - use this as a placeholder.</li>
 </ul>
+<p>Matchers apply to the arguments by position: the first matcher checks the first argument, the second matcher the second one, and so on. <code translate="no" v-pre>Verify</code> counts the calls for which all given matchers succeed. You can omit matchers for trailing arguments, and use <code translate="no" v-pre>IsAny</code> to skip an argument that precedes the one you are interested in. For a method <code translate="no" v-pre>Send(recipient string, urgent bool)</code>:</p>
+<div id="argument-matching-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-go"><code v-pre class="language-go">mock.Verify(Function_Sender_Send, features.TimesOnce(), features.Exact(&quot;John&quot;))                // recipient only
+mock.Verify(Function_Sender_Send, features.TimesOnce(), features.IsAny(), features.Exact(true)) // urgent only</code></pre>
+</doc-codeblock></div>
+<p><code translate="no" v-pre>Exact</code> also requires the argument to have the same type as the expected value; for instance, <code translate="no" v-pre>Exact(1)</code> does not match an <code translate="no" v-pre>int64</code> argument. <code translate="no" v-pre>Verify</code> returns <code translate="no" v-pre>false</code> if the mock has no function with the given name.</p>
 <p>For example, in the test case above:</p>
 <ul>
 <li>
@@ -347,6 +373,17 @@ func Test_GreeterMock_SayHello(t *testing.T) {
 <div id="retype-backlinks">
     <h2>See also</h2>
 <div class="card-compact-group">
+<div class="card-compact-container">
+    <a href="/parsley-docs/cli-reference/generate/parsley-cli_generate_mocks/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-icon inline-flex shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" role="presentation" fill="currentColor"><!--icon--><path d="M15.4,14.33c.3-1.4-.45-2.81-2.39-3.13l.61-2.88c.87.21,1.17.7,1.19.73,0,0,0-.01,0-.01l1.62-1.04c-.04-.07-.25-.44-.76-.81-.46-.33-1.03-.54-1.67-.65l.08-.36c.1-.48-.21-.87-.69-.87s-.96.39-1.06.87l-.08.36c-2.08.32-3.42,1.73-3.72,3.13s.45,2.81,2.39,3.13l-.61,2.85c-.81-.25-1.25-.78-1.26-.79h0s-1.5,1.24-1.5,1.24c.04.05.84,1.05,2.37,1.34l-.08.37c-.1.48.21.87.69.87s.96-.39,1.06-.87l.08-.36c2.08-.32,3.42-1.73,3.72-3.13ZM10.28,9.67c.12-.55.65-1.12,1.6-1.35l-.58,2.71c-.84-.23-1.14-.81-1.02-1.35ZM12.06,15.68l.58-2.71c.32.09.58.23.76.42.24.25.33.59.26.94-.12.55-.65,1.12-1.6,1.35Z" /></svg></span>
+                <span class="card-compact-title">generate mocks</span>
+            </div>
+            <p class="card-compact-description">Generate configurable mocks for interface types.</p>
+        </div>
+    </a>
+</div>
 <div class="card-compact-container">
     <a href="/parsley-docs/" class="group card-compact no-link">
         <div class="card-compact-body">

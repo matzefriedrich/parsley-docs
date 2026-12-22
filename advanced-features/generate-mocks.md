@@ -27,7 +27,7 @@ By adding the `//go:generate` directive at the top, we instruct Parsley's CLI to
 
 ### The Generated Mock Code
 
-After running the `parsley-cli generate mocks` command, Parsley generates the following mock implementation code. A `mock.g.go` file is automatically created, and any manual changes will be overwritten if the command is rerun.
+After running the `parsley-cli generate mocks` command, Parsley generates the following mock implementation code. The output file is named after the source file (for `greeter.go`, it is `greeter.mocks.g.go`), and any manual changes will be overwritten if the command is rerun.
 
 ```go
 package features
@@ -38,25 +38,25 @@ import (
 
 type greeterMock struct {
     features.MockBase
-    SayHelloFunc   SayHelloFunc
-    SayNothingFunc SayNothingFunc
+    SayHelloFunc   Greeter_SayHelloFunc
+    SayNothingFunc Greeter_SayNothingFunc
 }
 
-type SayHelloFunc func(name string) (string, error)
-type SayNothingFunc func()
+type Greeter_SayHelloFunc func(name string) (string, error)
+type Greeter_SayNothingFunc func()
 
 const (
-    FunctionSayHello   = "SayHello"
-    FunctionSayNothing = "SayNothing"
+    Function_Greeter_SayHello   = "SayHello"
+    Function_Greeter_SayNothing = "SayNothing"
 )
 
 func (m *greeterMock) SayHello(name string) (string, error) {
-    m.TraceMethodCall(FunctionSayHello, name)
+    m.TraceMethodCall(Function_Greeter_SayHello, name)
     return m.SayHelloFunc(name)
 }
 
 func (m *greeterMock) SayNothing() {
-    m.TraceMethodCall(FunctionSayNothing)
+    m.TraceMethodCall(Function_Greeter_SayNothing)
     m.SayNothingFunc()
 }
 
@@ -73,11 +73,33 @@ func NewGreeterMock() *greeterMock {
         },
         SayNothingFunc: func() {},
     }
-    mock.AddFunction(FunctionSayHello, "SayHello(name string) (string, error)")
-    mock.AddFunction(FunctionSayNothing, "SayNothing()")
+    mock.AddFunction(Function_Greeter_SayHello, "SayHello(name string) (string, error)")
+    mock.AddFunction(Function_Greeter_SayNothing, "SayNothing()")
     return mock
 }
 ```
+
+## Selecting Interfaces
+
+By default, a mock is generated for every interface in the source file. Two annotations, placed in a comment line above an interface, change this:
+
+- `//parsley:mock`: generate mocks only for the interfaces marked this way.
+- `//parsley:ignore`: generate mocks for all interfaces except the marked ones.
+
+```go
+//parsley:mock
+type Greeter interface {
+    SayHello(name string) (string, error)
+    SayNothing()
+}
+
+// No mock is generated for this interface, because another one is marked.
+type Logger interface {
+    Log(message string)
+}
+```
+
+The annotations are evaluated per source file. If a file contains at least one `//parsley:mock` annotation, `//parsley:ignore` annotations in that file have no effect.
 
 ## Configuring Mocks in Tests
 
@@ -112,9 +134,9 @@ func Test_GreeterMock_SayHello(t *testing.T) {
     assert.NoError(t, err)
     assert.Equal(t, "Hi, John", actual)
 
-    assert.True(t, mock.Verify(FunctionSayHello, features.TimesOnce(), features.Exact(expectedName)))
-    assert.True(t, mock.Verify(FunctionSayHello, features.TimesNever(), features.Exact("Jane")))
-    assert.True(t, mock.Verify(FunctionSayHello, features.TimesExactly(2)))
+    assert.True(t, mock.Verify(Function_Greeter_SayHello, features.TimesOnce(), features.Exact(expectedName)))
+    assert.True(t, mock.Verify(Function_Greeter_SayHello, features.TimesNever(), features.Exact("Jane")))
+    assert.True(t, mock.Verify(Function_Greeter_SayHello, features.TimesExactly(2)))
 }
 ```
 
@@ -126,12 +148,22 @@ The generated mocks automatically trace method calls and allow you to verify how
 
 - **TimesOnce**: Verifies that a method was called exactly once.
 - **TimesNever**: Verifies that a method was never called.
+- **TimesAtLeastOnce**: Verifies that a method was called one or more times.
 - **TimesExactly**: Verifies that a method was called exactly `n` times.
 
 ### Argument Matching
 
 - **Exact**: Matches arguments exactly.
 - **IsAny**: Matches any given argument - use this as a placeholder.
+
+Matchers apply to the arguments by position: the first matcher checks the first argument, the second matcher the second one, and so on. `Verify` counts the calls for which all given matchers succeed. You can omit matchers for trailing arguments, and use `IsAny` to skip an argument that precedes the one you are interested in. For a method `Send(recipient string, urgent bool)`:
+
+```go
+mock.Verify(Function_Sender_Send, features.TimesOnce(), features.Exact("John"))                // recipient only
+mock.Verify(Function_Sender_Send, features.TimesOnce(), features.IsAny(), features.Exact(true)) // urgent only
+```
+
+`Exact` also requires the argument to have the same type as the expected value; for instance, `Exact(1)` does not match an `int64` argument. `Verify` returns `false` if the mock has no function with the given name.
 
 For example, in the test case above:
 - The mock verifies that `SayHello` was called **once** with the exact argument `"John"`.
