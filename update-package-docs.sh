@@ -3,21 +3,22 @@
 # Array of package names
 packages=("bootstrap" "features" "registration" "resolving" "types")  # Add more package names as needed
 
-# Base directory for packages and output
-pkg_base_dir="../parsley/pkg"
+# Source repository, template, and output directories
+repo_dir="../parsley"
+template_dir="$(pwd)/gomarkdoc"
 output_dir="./library/pkg"
 
 for package in "${packages[@]}"; do
     echo "Generating documentation for package: $package"
 
     # Construct the package path and output file
-    package_path="$pkg_base_dir/$package"
+    package_path="./pkg/$package"
     output_file="$output_dir/$package.md"
 
-    # Invoke gomarkdoc with the specified template files
-    gomarkdoc "$package_path" \
-        --template-file package=./gomarkdoc/package.gotxt \
-        --template-file file=./gomarkdoc/file.gotxt > "$output_file"
+    # Invoke gomarkdoc from within the source repository, so that source links resolve correctly
+    (cd "$repo_dir" && gomarkdoc "$package_path" \
+        --template-file package="$template_dir/package.gotxt" \
+        --template-file file="$template_dir/file.gotxt") > "$output_file"
 
     # Check if gomarkdoc was successful
     if [[ $? -eq 0 ]]; then
