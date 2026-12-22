@@ -1,6 +1,6 @@
 ## parsley-cli
 
-With the Parsley CLI, you can generate boilerplate code for advanced DI features effortlessly Whether you're working with proxies, decorators, or need support for dynamic dependency resolution, Parsley CLI has you covered. Focus on your core business logic while it takes care of the heavy lifting.
+With the Parsley CLI, you can generate boilerplate code for advanced DI features effortlessly. Whether you're working with proxies, decorators, or need support for dynamic dependency resolution, Parsley CLI has you covered. Focus on your core business logic while it takes care of the heavy lifting.
 
 ### Options
 
