@@ -1,10 +1,10 @@
 module github.com/matzefriedrich/parsley-docs/examples/integrations/gofiber
 
-go 1.26.2
+go 1.27
 
 require (
 	github.com/gofiber/fiber/v2 v2.52.12
-	github.com/matzefriedrich/parsley v1.3.3
+	github.com/matzefriedrich/parsley v1.9.1
 )
 
 require (

@@ -135,4 +135,4 @@ Understanding and utilizing lifetime scopes in Parsley allows you to manage serv
 
 ## Cleaning Up Service Instances
 
-Singleton and scoped service instances that implement the `Disposable` interface can be cleaned up automatically when the resolver shuts down or when a scope is disposed. See [Service Disposal & Cleanup](service-disposal.md) for details.
+Singleton and scoped service instances that implement the `Disposable` interface can be cleaned up automatically when the resolver shuts down or when a scope is disposed. See [Service Disposal & Cleanup](service-disposal.md) for details. To control the teardown order, see [Lifecycle Groups](lifecycle-groups.md).

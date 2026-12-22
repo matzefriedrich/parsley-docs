@@ -1,10 +1,10 @@
 module github.com/matzefriedrich/parsley-docs/examples/integrations/gin
 
-go 1.26.2
+go 1.27
 
 require (
 	github.com/gin-gonic/gin v1.12.0
-	github.com/matzefriedrich/parsley v1.3.3
+	github.com/matzefriedrich/parsley v1.9.1
 )
 
 require (

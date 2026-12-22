@@ -1,5 +1,5 @@
 module github.com/matzefriedrich/parsley-docs/examples/registration-concepts
 
-go 1.26.5
+go 1.27
 
-require github.com/matzefriedrich/parsley v1.7.0
+require github.com/matzefriedrich/parsley v1.9.1

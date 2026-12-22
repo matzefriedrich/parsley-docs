@@ -20,7 +20,9 @@ Parsley is an easy-to-use, reflection-based dependency injection package that fi
 - **Resolve by Type:** Support for both interfaces and pointer types.
 - **Safe Casting:** Use `ResolveRequiredService[T]` for type-safe resolutions.
 - **Lifetime Management:** [Register types with singleton, scoped, or transient lifetimes](resolving/lifetime-scopes.md).
-- **Service Cleanup:** [Automatically dispose singleton and scoped services](resolving/service-disposal.md) implementing the `Disposable` interface during application shutdown or scope disposal.
+- **Service Cleanup:** [Automatically dispose singleton and scoped services](resolving/service-disposal.md) implementing the `Disposable` interface during application shutdown or scope disposal. [Services constructed by a failed resolve operation](resolving/failed-resolve-cleanup.md) are disposed immediately.
+- **Lifecycle Groups:** [Declare the teardown order of services](resolving/lifecycle-groups.md) independently of the resolution order.
+- **Graceful Shutdown:** [Stop an application cleanly on `SIGTERM`](resolving/graceful-shutdown.md) and dispose its services in order.
 - **Validate Service Registrations:** Parsley now includes [built-in validation for service registrations](advanced-features/service-registration-validation.md) to prevent runtime errors due to missing or circular dependencies.
 
 ### Advanced Registrations
