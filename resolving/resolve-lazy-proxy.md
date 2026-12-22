@@ -20,6 +20,12 @@ Once the service is activated, the lazy proxy retains the instance, ensuring tha
 
 The `RegisterLazy[T]` method supports activator functions with dependencies. You can pass a constructor function that requires other services as the second argument, and Parsley will automatically resolve those dependencies when the lazy service is first accessed.
 
+### Lifetime and Disposal
+
+The lifetime scope passed to `RegisterLazy[T]` applies to the `Lazy[T]` value and to the instance it creates. Singleton and scoped instances that implement `Disposable` are [disposed](service-disposal.md) accordingly.
+
+A lazy registration is independent of other registrations of the same service type: `Value()` does not return the instance that resolving `T` directly yields. If the activation fails, `Value()` returns the zero value of `T`.
+
 ## Example
 
 In this example, we register a `Greeter` service using a lazy proxy via the `RegisterLazy[T]` method. The `NewGreeterFactory` function is passed as the factory for creating `Greeter` instances, and the `LifetimeTransient` scope is used, meaning a new instance would typically be created each time.

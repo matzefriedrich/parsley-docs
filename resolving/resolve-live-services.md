@@ -17,6 +17,8 @@ The `Activate` method allows you to dynamically create instances using registere
 
 In this example, a `Greeter` service is registered with a transient lifetime. The `Activate` method is used to create an instance of the `ouchie` struct on the fly, consuming the `Greeter` dependency within the factory function.
 
+Parsley does not track the returned instance for [disposal](service-disposal.md); it is owned by the caller.
+
 This is useful for use cases such as:
 
 * **Dynamic Object Creation:** When you need to create objects that depend on registered services without having to register those objects themselves.
