@@ -13,7 +13,7 @@ parsley-cli version [flags]
 ### Options
 
 ```
-      --check-update   Checks for available updates and prints the update command
+  -u, --check-update   Checks for available updates and prints the update command
   -h, --help           help for version
 ```
 
